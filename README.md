@@ -5,15 +5,15 @@ Django REST Framework backend for managing cities and fetching live weather data
 ## Setup
 
 ```bash
-# create venv and install deps
+# Create Virtual environment 
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 
-# add your gemini api key
+# Add your own api key 
 echo "GEMINI_API_KEY=your_key" > .env
 
-# run migrations and start
+# Run Migrations and Then Run Serveer
 python manage.py migrate
 python manage.py runserver
 ```
@@ -33,16 +33,7 @@ python manage.py runserver
 
 Full request/response examples and edge cases are in [API_DOCUMENTATION.md](API_DOCUMENTATION.md).
 
-## Screenshots
-
-### Weather endpoint with caching
-![weather endpoint](screenshots/level1_2_weather_endpoint.png)
-
-### AI single city query
-![ai weather](screenshots/level3_ai_weather.png)
-
-### AI multi-city comparison
-![ai summary](screenshots/level3_ai_summary.png)
+API details and Postman screenshots: [Google Sheet](https://docs.google.com/spreadsheets/d/1BAIG-rvE84FlSI8WNRCYlid2kppwgdLGTSBsiQ0Q65g/edit?usp=sharing)
 
 ## How I built this
 
