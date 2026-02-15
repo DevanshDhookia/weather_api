@@ -31,7 +31,6 @@ python manage.py runserver
 | POST | `/ai/weather/` | ask about weather in natural language |
 | POST | `/ai/weather/summary/` | compare weather across multiple cities |
 
-Full request/response examples and edge cases are in [API_DOCUMENTATION.md](API_DOCUMENTATION.md).
 
 API details and Postman screenshots: [Google Sheet](https://docs.google.com/spreadsheets/d/1BAIG-rvE84FlSI8WNRCYlid2kppwgdLGTSBsiQ0Q65g/edit?usp=sharing)
 
