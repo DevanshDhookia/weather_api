@@ -10,7 +10,6 @@ All endpoints are relative to `http://localhost:8000`
 Returns all cities in the database.
 
 ```json
-// 200 OK
 [
     {
         "id": 1,
@@ -40,7 +39,6 @@ Add a new city.
 ```
 
 ```json
-// 201 Created
 {
     "id": 3,
     "name": "Delhi",
@@ -52,7 +50,6 @@ Add a new city.
 
 If you skip required fields:
 ```json
-// 400
 {
     "country": ["This field is required."],
     "latitude": ["This field is required."],
@@ -62,7 +59,6 @@ If you skip required fields:
 
 If latitude/longitude is not a number:
 ```json
-// 400
 {
     "latitude": ["A valid number is required."]
 }
@@ -74,7 +70,6 @@ If latitude/longitude is not a number:
 Get one city by ID.
 
 ```json
-// 200 OK
 {
     "id": 1,
     "name": "Chennai",
@@ -86,7 +81,6 @@ Get one city by ID.
 
 If city doesn't exist:
 ```json
-// 404
 { "detail": "Not found." }
 ```
 
@@ -96,7 +90,6 @@ If city doesn't exist:
 Update a city. All fields are required here (full update).
 
 ```json
-// 200 OK
 {
     "id": 3,
     "name": "New Delhi",
@@ -114,8 +107,6 @@ Returns `404` if city doesn't exist, `400` if fields are missing.
 Partial update — only send the fields you want to change.
 
 ```json
-// Request: {"name": "Old Delhi"}
-// 200 OK
 {
     "id": 3,
     "name": "Old Delhi",
@@ -139,7 +130,6 @@ Fetches live weather from Open-Meteo. Results are cached in DB for 30 minutes.
 
 **First call (fresh fetch):**
 ```json
-// 200 OK
 {
     "city": "Chennai",
     "country": "India",
@@ -151,7 +141,6 @@ Fetches live weather from Open-Meteo. Results are cached in DB for 30 minutes.
 
 **Calling again within 30 min (from cache):**
 ```json
-// 200 OK
 {
     "city": "Chennai",
     "country": "India",
@@ -163,13 +152,11 @@ Fetches live weather from Open-Meteo. Results are cached in DB for 30 minutes.
 
 **City not found:**
 ```json
-// 404
 { "error": "City not found." }
 ```
 
 **Open-Meteo API is down or unreachable:**
 ```json
-// 502
 { "error": "Failed to fetch weather data: Connection timed out" }
 ```
 
@@ -189,7 +176,6 @@ Ask about weather in a single city using natural language.
 
 **Response:**
 ```json
-// 200 OK
 {
     "city": "New York",
     "country": "United States",
@@ -203,37 +189,31 @@ Uses the same 30-min caching as the regular weather endpoint, so if you ask agai
 
 **No query provided:**
 ```json
-// 400
 { "error": "Query is required." }
 ```
 
 **Gemini API key is wrong or missing:**
 ```json
-// 502
 { "error": "Failed to process query with Gemini: 400 Client Error: Bad Request for url: ..." }
 ```
 
 **Gemini is down / times out:**
 ```json
-// 502
 { "error": "Failed to process query with Gemini: Connection timed out" }
 ```
 
 **Query doesn't contain a real city (gibberish etc):**
 ```json
-// 502
 { "error": "Failed to process query with Gemini: Expecting value: line 1 column 1 (char 0)" }
 ```
 
 **Weather API fails after Gemini extracts the city:**
 ```json
-// 502
 { "error": "Failed to fetch weather data: Connection timed out" }
 ```
 
 **Sending wrong content type (like plain text instead of JSON):**
 ```json
-// 415
 { "detail": "Unsupported media type \"text/plain\" in request." }
 ```
 
@@ -249,7 +229,6 @@ Compare weather across multiple cities. Gemini extracts all cities from the quer
 
 **Response:**
 ```json
-// 200 OK
 {
     "summary": "Chennai is the hottest city among the three, with a temperature of 31.6°C. Mumbai is cooler at 27.5°C, and London is significantly colder at just 4.0°C.",
     "cities": [
@@ -280,7 +259,6 @@ Compare weather across multiple cities. Gemini extracts all cities from the quer
 
 **If weather fetch fails for one city**, it just skips that city and generates summary with whatever data it got:
 ```json
-// 200 OK — only 2 of 3 cities returned
 {
     "summary": "Based on available data, Chennai is hotter than London...",
     "cities": [ ... ]
@@ -289,7 +267,6 @@ Compare weather across multiple cities. Gemini extracts all cities from the quer
 
 **If ALL cities fail**, you get an empty list but still a summary:
 ```json
-// 200 OK
 {
     "summary": "Unfortunately, I was unable to retrieve weather data for the requested cities.",
     "cities": []
@@ -304,19 +281,16 @@ Compare weather across multiple cities. Gemini extracts all cities from the quer
 
 **Wrong HTTP method on any endpoint:**
 ```json
-// 405
 { "detail": "Method \"POST\" not allowed." }
 ```
 
 **Malformed JSON in request body:**
 ```json
-// 400
 { "detail": "JSON parse error - Expecting property name enclosed in double quotes: ..." }
 ```
 
 **Random URL that doesn't exist:**
 ```json
-// 404
 { "detail": "Not found." }
 ```
 
