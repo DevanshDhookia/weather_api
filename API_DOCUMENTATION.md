@@ -1,20 +1,16 @@
-# API Documentation
+# API Docs
 
-Base URL: `http://localhost:8000`
+All endpoints are relative to `http://localhost:8000`
 
 ---
 
-## Level 1 — City CRUD Endpoints
+## City Endpoints (CRUD)
 
-### 1. List All Cities
-
-```
-GET /cities/
-```
-
-**Success Response** — `200 OK`
+### GET /cities/
+Returns all cities in the database.
 
 ```json
+// 200 OK
 [
     {
         "id": 1,
@@ -22,34 +18,18 @@ GET /cities/
         "country": "India",
         "latitude": 13.08,
         "longitude": 80.27
-    },
-    {
-        "id": 2,
-        "name": "Mumbai",
-        "country": "India",
-        "latitude": 19.07,
-        "longitude": 72.87
     }
 ]
 ```
 
-**Edge Case — Empty Database** — `200 OK`
-
-```json
-[]
-```
+Returns `[]` if no cities exist yet.
 
 ---
 
-### 2. Create a City
+### POST /cities/
+Add a new city.
 
-```
-POST /cities/
-Content-Type: application/json
-```
-
-**Request Body**
-
+**Body:**
 ```json
 {
     "name": "Delhi",
@@ -59,9 +39,8 @@ Content-Type: application/json
 }
 ```
 
-**Success Response** — `201 Created`
-
 ```json
+// 201 Created
 {
     "id": 3,
     "name": "Delhi",
@@ -71,10 +50,9 @@ Content-Type: application/json
 }
 ```
 
-**Edge Case — Missing Required Fields** — `400 Bad Request`
-
+If you skip required fields:
 ```json
-// Request: {"name": "Delhi"}
+// 400
 {
     "country": ["This field is required."],
     "latitude": ["This field is required."],
@@ -82,37 +60,21 @@ Content-Type: application/json
 }
 ```
 
-**Edge Case — Invalid Data Types** — `400 Bad Request`
-
+If latitude/longitude is not a number:
 ```json
-// Request: {"name": "Delhi", "country": "India", "latitude": "abc", "longitude": 77.20}
+// 400
 {
     "latitude": ["A valid number is required."]
 }
 ```
 
-**Edge Case — Empty Request Body** — `400 Bad Request`
-
-```json
-{
-    "name": ["This field is required."],
-    "country": ["This field is required."],
-    "latitude": ["This field is required."],
-    "longitude": ["This field is required."]
-}
-```
-
 ---
 
-### 3. Retrieve a Single City
-
-```
-GET /cities/<id>/
-```
-
-**Success Response** — `200 OK`
+### GET /cities/\<id\>/
+Get one city by ID.
 
 ```json
+// 200 OK
 {
     "id": 1,
     "name": "Chennai",
@@ -122,38 +84,19 @@ GET /cities/<id>/
 }
 ```
 
-**Edge Case — City Not Found** — `404 Not Found`
-
+If city doesn't exist:
 ```json
-// GET /cities/999/
-{
-    "detail": "Not found."
-}
+// 404
+{ "detail": "Not found." }
 ```
 
 ---
 
-### 4. Update a City (Full Update)
-
-```
-PUT /cities/<id>/
-Content-Type: application/json
-```
-
-**Request Body**
+### PUT /cities/\<id\>/
+Update a city. All fields are required here (full update).
 
 ```json
-{
-    "name": "New Delhi",
-    "country": "India",
-    "latitude": 28.61,
-    "longitude": 77.20
-}
-```
-
-**Success Response** — `200 OK`
-
-```json
+// 200 OK
 {
     "id": 3,
     "name": "New Delhi",
@@ -163,45 +106,16 @@ Content-Type: application/json
 }
 ```
 
-**Edge Case — City Not Found** — `404 Not Found`
-
-```json
-{
-    "detail": "Not found."
-}
-```
-
-**Edge Case — Missing Fields in PUT** — `400 Bad Request`
-
-```json
-// Request: {"name": "New Delhi"}
-{
-    "country": ["This field is required."],
-    "latitude": ["This field is required."],
-    "longitude": ["This field is required."]
-}
-```
+Returns `404` if city doesn't exist, `400` if fields are missing.
 
 ---
 
-### 5. Partial Update a City
-
-```
-PATCH /cities/<id>/
-Content-Type: application/json
-```
-
-**Request Body**
+### PATCH /cities/\<id\>/
+Partial update — only send the fields you want to change.
 
 ```json
-{
-    "name": "Old Delhi"
-}
-```
-
-**Success Response** — `200 OK`
-
-```json
+// Request: {"name": "Old Delhi"}
+// 200 OK
 {
     "id": 3,
     "name": "Old Delhi",
@@ -211,55 +125,21 @@ Content-Type: application/json
 }
 ```
 
-**Edge Case — City Not Found** — `404 Not Found`
+---
 
-```json
-{
-    "detail": "Not found."
-}
-```
+### DELETE /cities/\<id\>/
+Delete a city. Returns `204 No Content` on success (empty body). Returns `404` if city not found.
 
 ---
 
-### 6. Delete a City
+## Weather Endpoint (with caching)
 
-```
-DELETE /cities/<id>/
-```
+### GET /cities/\<id\>/weather/
+Fetches live weather from Open-Meteo. Results are cached in DB for 30 minutes.
 
-**Success Response** — `204 No Content`
-
-_(Empty response body)_
-
-**Edge Case — City Not Found** — `404 Not Found`
-
+**First call (fresh fetch):**
 ```json
-{
-    "detail": "Not found."
-}
-```
-
-**Edge Case — Deleting Already Deleted City** — `404 Not Found`
-
-```json
-{
-    "detail": "Not found."
-}
-```
-
----
-
-## Level 2 — Weather Fetch with Caching
-
-### 7. Get Weather for a City
-
-```
-GET /cities/<id>/weather/
-```
-
-**Success Response (Fresh Fetch)** — `200 OK`
-
-```json
+// 200 OK
 {
     "city": "Chennai",
     "country": "India",
@@ -269,9 +149,9 @@ GET /cities/<id>/weather/
 }
 ```
 
-**Success Response (Cached — within 30 minutes)** — `200 OK`
-
+**Calling again within 30 min (from cache):**
 ```json
+// 200 OK
 {
     "city": "Chennai",
     "country": "India",
@@ -281,53 +161,35 @@ GET /cities/<id>/weather/
 }
 ```
 
-**Edge Case — City Not Found** — `404 Not Found`
-
+**City not found:**
 ```json
-// GET /cities/999/weather/
-{
-    "error": "City not found."
-}
+// 404
+{ "error": "City not found." }
 ```
 
-**Edge Case — Open-Meteo API Down / Unreachable** — `502 Bad Gateway`
-
+**Open-Meteo API is down or unreachable:**
 ```json
-{
-    "error": "Failed to fetch weather data: Connection timed out"
-}
-```
-
-**Edge Case — Open-Meteo Returns Error (e.g., invalid coordinates)** — `502 Bad Gateway`
-
-```json
-{
-    "error": "Failed to fetch weather data: 400 Client Error: Bad Request for url: ..."
-}
+// 502
+{ "error": "Failed to fetch weather data: Connection timed out" }
 ```
 
 ---
 
-## Level 3 — LLM (Gemini) Integration
+## AI Endpoints (Gemini LLM)
 
-### 8. AI Weather Query (Single City)
+These endpoints use Google Gemini to understand natural language weather queries. The city is auto-extracted from the query text, and if it's new, it gets added to the DB automatically.
 
-```
-POST /ai/weather/
-Content-Type: application/json
-```
+### POST /ai/weather/
+Ask about weather in a single city using natural language.
 
-**Request Body**
-
+**Body:**
 ```json
-{
-    "query": "What is the weather in New York today?"
-}
+{ "query": "What is the weather in New York today?" }
 ```
 
-**Success Response** — `200 OK`
-
+**Response:**
 ```json
+// 200 OK
 {
     "city": "New York",
     "country": "United States",
@@ -337,105 +199,57 @@ Content-Type: application/json
 }
 ```
 
-**Success Response (Cached)** — `200 OK`
+Uses the same 30-min caching as the regular weather endpoint, so if you ask again it'll say `"cached": true`.
 
+**No query provided:**
 ```json
-{
-    "city": "New York",
-    "country": "United States",
-    "temperature": -0.5,
-    "windspeed": 4.7,
-    "cached": true
-}
+// 400
+{ "error": "Query is required." }
 ```
 
-**Edge Case — Missing Query** — `400 Bad Request`
-
+**Gemini API key is wrong or missing:**
 ```json
-// Request: {} or {"query": ""}
-{
-    "error": "Query is required."
-}
+// 502
+{ "error": "Failed to process query with Gemini: 400 Client Error: Bad Request for url: ..." }
 ```
 
-**Edge Case — No Request Body** — `400 Bad Request`
-
+**Gemini is down / times out:**
 ```json
-{
-    "error": "Query is required."
-}
+// 502
+{ "error": "Failed to process query with Gemini: Connection timed out" }
 ```
 
-**Edge Case — Gemini API Key Invalid** — `502 Bad Gateway`
-
+**Query doesn't contain a real city (gibberish etc):**
 ```json
-{
-    "error": "Failed to process query with Gemini: 400 Client Error: Bad Request for url: https://generativelanguage.googleapis.com/..."
-}
+// 502
+{ "error": "Failed to process query with Gemini: Expecting value: line 1 column 1 (char 0)" }
 ```
 
-**Edge Case — Gemini API Unreachable / Timeout** — `502 Bad Gateway`
-
+**Weather API fails after Gemini extracts the city:**
 ```json
-{
-    "error": "Failed to process query with Gemini: Connection timed out"
-}
+// 502
+{ "error": "Failed to fetch weather data: Connection timed out" }
 ```
 
-**Edge Case — Gemini Returns Unparseable Response** — `502 Bad Gateway`
-
+**Sending wrong content type (like plain text instead of JSON):**
 ```json
-{
-    "error": "Failed to process query with Gemini: Expecting value: line 1 column 1 (char 0)"
-}
-```
-
-**Edge Case — Query Without a Valid City** — `502 Bad Gateway`
-
-```json
-// Request: {"query": "hello how are you"}
-// Gemini may fail to extract city data, leading to JSON parse error
-{
-    "error": "Failed to process query with Gemini: Expecting value: line 1 column 1 (char 0)"
-}
-```
-
-**Edge Case — Weather Fetch Fails After Gemini Succeeds** — `502 Bad Gateway`
-
-```json
-{
-    "error": "Failed to fetch weather data: Connection timed out"
-}
-```
-
-**Edge Case — Wrong Content-Type** — `415 Unsupported Media Type`
-
-```json
-{
-    "detail": "Unsupported media type \"text/plain\" in request."
-}
+// 415
+{ "detail": "Unsupported media type \"text/plain\" in request." }
 ```
 
 ---
 
-### 9. AI Weather Summary (Multi-City Comparison)
+### POST /ai/weather/summary/
+Compare weather across multiple cities. Gemini extracts all cities from the query, fetches weather for each, then generates a natural language summary.
 
-```
-POST /ai/weather/summary/
-Content-Type: application/json
-```
-
-**Request Body**
-
+**Body:**
 ```json
-{
-    "query": "Compare the weather in Chennai, Mumbai and London and tell me which is hotter."
-}
+{ "query": "Compare the weather in Chennai, Mumbai and London and tell me which is hotter." }
 ```
 
-**Success Response** — `200 OK`
-
+**Response:**
 ```json
+// 200 OK
 {
     "summary": "Chennai is the hottest city among the three, with a temperature of 31.6°C. Mumbai is cooler at 27.5°C, and London is significantly colder at just 4.0°C.",
     "cities": [
@@ -464,155 +278,53 @@ Content-Type: application/json
 }
 ```
 
-**Edge Case — Missing Query** — `400 Bad Request`
-
+**If weather fetch fails for one city**, it just skips that city and generates summary with whatever data it got:
 ```json
-{
-    "error": "Query is required."
-}
-```
-
-**Edge Case — Gemini API Failure** — `502 Bad Gateway`
-
-```json
-{
-    "error": "Failed to process query with Gemini: 400 Client Error: Bad Request for url: ..."
-}
-```
-
-**Edge Case — Summary Generation Fails** — `502 Bad Gateway`
-
-```json
-// Gemini successfully extracts cities and weather is fetched,
-// but the second Gemini call (summary generation) fails
-{
-    "error": "Failed to generate summary: Connection timed out"
-}
-```
-
-**Edge Case — One City's Weather Fetch Fails** — `200 OK` (partial)
-
-```json
-// If one of 3 cities fails to fetch weather, it is skipped.
-// The summary is generated with the remaining cities.
+// 200 OK — only 2 of 3 cities returned
 {
     "summary": "Based on available data, Chennai is hotter than London...",
-    "cities": [
-        {
-            "city": "Chennai",
-            "country": "India",
-            "temperature": 31.6,
-            "windspeed": 8.9,
-            "cached": true
-        },
-        {
-            "city": "London",
-            "country": "United Kingdom",
-            "temperature": 4.0,
-            "windspeed": 12.2,
-            "cached": false
-        }
-    ]
+    "cities": [ ... ]
 }
 ```
 
-**Edge Case — All Cities' Weather Fetch Fails** — `200 OK`
-
+**If ALL cities fail**, you get an empty list but still a summary:
 ```json
-// All weather fetches fail, summary is generated with empty data
+// 200 OK
 {
     "summary": "Unfortunately, I was unable to retrieve weather data for the requested cities.",
     "cities": []
 }
 ```
 
-**Edge Case — Single City in Summary Query** — `200 OK`
+**No query / Gemini fails / summary generation fails** — same error patterns as `/ai/weather/` above (400 or 502).
 
+---
+
+## General errors
+
+**Wrong HTTP method on any endpoint:**
 ```json
-// Request: {"query": "Tell me the weather in Paris"}
-{
-    "summary": "Paris currently has a temperature of 5.2°C with windspeed of 15.3 km/h.",
-    "cities": [
-        {
-            "city": "Paris",
-            "country": "France",
-            "temperature": 5.2,
-            "windspeed": 15.3,
-            "cached": false
-        }
-    ]
-}
+// 405
+{ "detail": "Method \"POST\" not allowed." }
+```
+
+**Malformed JSON in request body:**
+```json
+// 400
+{ "detail": "JSON parse error - Expecting property name enclosed in double quotes: ..." }
+```
+
+**Random URL that doesn't exist:**
+```json
+// 404
+{ "detail": "Not found." }
 ```
 
 ---
 
-## Common Edge Cases (All Endpoints)
+## Notes
 
-### Method Not Allowed — `405`
-
-```json
-// Example: sending POST to GET-only endpoint
-// POST /cities/1/weather/
-{
-    "detail": "Method \"POST\" not allowed."
-}
-```
-
-### Invalid JSON Body — `400 Bad Request`
-
-```json
-// Sending malformed JSON like: {name: Delhi}
-{
-    "detail": "JSON parse error - Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
-}
-```
-
-### URL Not Found — `404 Not Found`
-
-```json
-// GET /nonexistent/
-{
-    "detail": "Not found."
-}
-```
-
----
-
-## Response Field Reference
-
-### City Object
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `id` | integer | Auto-generated primary key |
-| `name` | string | City name |
-| `country` | string | Country name |
-| `latitude` | float | Geographic latitude |
-| `longitude` | float | Geographic longitude |
-
-### Weather Response
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `city` | string | City name |
-| `country` | string | Country name |
-| `temperature` | float | Current temperature in °C |
-| `windspeed` | float | Current wind speed in km/h |
-| `cached` | boolean | `true` if from DB cache (within 30 min), `false` if freshly fetched |
-
-### AI Summary Response
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `summary` | string | Gemini-generated natural language summary |
-| `cities` | array | Array of weather response objects for each city |
-
----
-
-## Caching Behavior
-
-- Weather data is cached in the database for **30 minutes**.
-- First request for a city fetches live data → `cached: false`.
-- Subsequent requests within 30 minutes return cached data → `cached: true`.
-- After 30 minutes, fresh data is fetched and cached again.
-- AI endpoints (`/ai/weather/` and `/ai/weather/summary/`) also use the same caching mechanism.
+- Temperature is in °C, windspeed is in km/h (from Open-Meteo)
+- Cache duration is 30 minutes, stored in SQLite via the `WeatherData` model
+- AI endpoints auto-create cities in the database if they don't already exist
+- Gemini model used: `gemini-2.5-flash-lite`

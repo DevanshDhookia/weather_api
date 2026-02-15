@@ -1,88 +1,61 @@
-# Weather API — Backend Technical Assessment
+# Weather API
 
-A scalable Django REST Framework backend service that manages city data, fetches live weather from Open-Meteo, implements database-level caching, and integrates Google Gemini for intelligent natural language weather queries.
-
-## Tech Stack
-
-- **Django 4.2** + **Django REST Framework 3.16**
-- **Open-Meteo API** (free, no API key required)
-- **Google Gemini API** (gemini-2.5-flash-lite)
-- **SQLite** (default Django DB)
+Django REST Framework backend for managing cities and fetching live weather data, with database caching and Gemini AI integration for natural language queries.
 
 ## Setup
 
 ```bash
-# Clone the repo
-git clone <repo-url>
-cd Weather
-
-# Create virtual environment
+# create venv and install deps
 python3 -m venv venv
 source venv/bin/activate
-
-# Install dependencies
 pip install -r requirements.txt
 
-# Add your Gemini API key
-echo "GEMINI_API_KEY=your_key_here" > .env
+# add your gemini api key
+echo "GEMINI_API_KEY=your_key" > .env
 
-# Run migrations
+# run migrations and start
 python manage.py migrate
-
-# Start the server
 python manage.py runserver
 ```
 
-## API Endpoints
+## Endpoints
 
-### Level 1 — City CRUD & Live Weather
+| Method | URL | What it does |
+|--------|-----|-------------|
+| GET | `/cities/` | list all cities |
+| POST | `/cities/` | add a city |
+| GET | `/cities/<id>/` | get one city |
+| PUT/PATCH | `/cities/<id>/` | update a city |
+| DELETE | `/cities/<id>/` | delete a city |
+| GET | `/cities/<id>/weather/` | get weather (cached for 30 min) |
+| POST | `/ai/weather/` | ask about weather in natural language |
+| POST | `/ai/weather/summary/` | compare weather across multiple cities |
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/cities/` | List all cities |
-| POST | `/cities/` | Create a city |
-| GET | `/cities/<id>/` | Get a city |
-| PUT | `/cities/<id>/` | Update a city |
-| DELETE | `/cities/<id>/` | Delete a city |
-| GET | `/cities/<id>/weather/` | Fetch live weather for a city |
-
-### Level 2 — Database Caching
-
-The `/cities/<id>/weather/` endpoint now includes a 30-minute database cache. The response includes a `cached` boolean flag indicating the data source.
-
-### Level 3 — Gemini LLM Integration
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/ai/weather/` | Single city natural language query |
-| POST | `/ai/weather/summary/` | Multi-city comparison with AI summary |
+Full request/response examples and edge cases are in [API_DOCUMENTATION.md](API_DOCUMENTATION.md).
 
 ## Screenshots
 
-### Level 1 & 2 — Weather Endpoint (with caching)
-![Weather API](screenshots/level1_2_weather_endpoint.png)
+### Weather endpoint with caching
+![weather endpoint](screenshots/level1_2_weather_endpoint.png)
 
-### Level 3 — AI Weather Query
-![AI Weather](screenshots/level3_ai_weather.png)
+### AI single city query
+![ai weather](screenshots/level3_ai_weather.png)
 
-### Level 3 — AI Weather Summary (Multi-city)
-![AI Summary](screenshots/level3_ai_summary.png)
+### AI multi-city comparison
+![ai summary](screenshots/level3_ai_summary.png)
 
-## Approach
+## How I built this
 
-### Level 1 — Live Weather Fetch
-Built a `City` model with geographic coordinates and a `CityViewSet` for full CRUD operations using DRF's `ModelViewSet`. Created a separate `services.py` module to encapsulate the Open-Meteo API call, keeping the view layer clean. The service extracts `temperature` and `windspeed` from the API response and returns a structured dict.
+**Level 1** — Started with a `City` model and used DRF's `ModelViewSet` for the CRUD part. For weather, I created a separate `services.py` to handle the Open-Meteo API call so the view stays clean. The endpoint takes the city's lat/lon and hits Open-Meteo's forecast API to get current temperature and windspeed.
 
-### Level 2 — Database-Level Caching
-Added a `WeatherData` model with a `ForeignKey` to `City` and a `fetched_at` timestamp. The `fetch_weather()` service function first checks for any cached entry within the last 30 minutes using a `filter()` query. If fresh data exists, it's returned immediately with `cached: true`. Otherwise, fresh data is fetched from Open-Meteo, stored in the database, and returned with `cached: false`.
+**Level 2** — Added a `WeatherData` model that stores temperature, windspeed, and a timestamp. Before making an API call, the service checks if there's a cached entry less than 30 minutes old. If yes, returns that with `cached: true`. Otherwise fetches fresh data, saves it, and returns with `cached: false`.
 
-### Level 3 — Gemini Integration
-Created a dedicated `gemini_service.py` module that handles all Gemini API interactions. The service uses carefully crafted prompts to extract city names and coordinates from natural language queries. For Part A (single city), Gemini extracts one city, and the backend fetches its weather using the Level 2 caching strategy. For Part B (multi-city summary), Gemini extracts all cities, the backend fetches weather for each, and then passes the data back to Gemini which generates a natural language comparison summary.
+**Level 3** — Created `gemini_service.py` to handle all the Gemini API stuff. For single city queries (`/ai/weather/`), Gemini extracts the city name and coordinates from the user's natural language input, then the backend fetches weather using the same caching logic from Level 2. For multi-city (`/ai/weather/summary/`), Gemini extracts all mentioned cities, weather is fetched for each, and then Gemini generates a comparison summary from the data.
 
-## Challenges
+## Issues I ran into
 
-1. **Duplicate City Handling**: During testing, duplicate city entries were created. The initial `get_or_create` approach in the AI views caused `MultipleObjectsReturned` errors. This was resolved by switching to `filter().first()` with a fallback to `create()`.
+1. **Duplicate cities in DB** — While testing, I ended up with duplicate "Chennai" entries. `get_or_create` was throwing `MultipleObjectsReturned` errors. Fixed it by using `filter().first()` instead.
 
-2. **Gemini Response Parsing**: Gemini occasionally wraps JSON responses in markdown code blocks (` ```json ... ``` `). Added a stripping mechanism to handle this and extract clean JSON.
+2. **Gemini adding markdown to JSON** — Sometimes Gemini wraps its JSON output in markdown code blocks even when the prompt says not to. Had to add code to strip those out before parsing.
 
-3. **Separation of Concerns**: Kept the codebase modular by separating the Open-Meteo integration (`services.py`), Gemini integration (`gemini_service.py`), and API views (`views.py`), making each component independently testable and maintainable.
+3. **API key handling** — Used `python-decouple` to load the Gemini key from `.env` so it doesn't get committed to git.
